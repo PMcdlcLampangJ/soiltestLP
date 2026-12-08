@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>แบบทดสอบ การวิเคราะห์ดิน (พื้นฐาน)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f3ee; --card:#ffffff; --ink:#2b2420; --muted:#6f645b;
+    --brand:#7a4a26; --brand-soft:#f1e6da; --line:#e4dbd1;
+    --ok:#2e7d4f; --ok-soft:#e3f3e8; --bad:#c0392b; --bad-soft:#fbe6e3;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Sarabun","Noto Sans Thai","Leelawadee UI","Tahoma",sans-serif;
+    font-size:18px; line-height:1.6;
+    padding-bottom:calc(96px + env(safe-area-inset-bottom));
+  }
+  header{
+    background:linear-gradient(160deg,#7a4a26,#4e2f18);
+    color:#fff; padding:28px 18px 22px;
+  }
+  header h1{margin:0 0 4px; font-size:1.45rem; line-height:1.3}
+  header p{margin:0; opacity:.9; font-size:.95rem}
+  .meta{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px}
+  .chip{background:rgba(255,255,255,.16); border-radius:999px; padding:3px 12px; font-size:.85rem}
+  main{max-width:680px; margin:0 auto; padding:16px 14px}
+  .howto{background:var(--brand-soft); border-radius:12px; padding:12px 14px; font-size:.95rem; color:#4e3a2a; margin-bottom:16px}
+
+  .q{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px; scroll-margin-top:12px}
+  .q-no{display:inline-block; font-size:.8rem; font-weight:700; color:var(--brand); background:var(--brand-soft); border-radius:6px; padding:1px 8px; margin-bottom:6px}
+  .q h2{font-size:1.05rem; font-weight:600; margin:0 0 12px; line-height:1.5}
+  .opt{
+    display:flex; gap:10px; align-items:flex-start; width:100%;
+    border:2px solid var(--line); border-radius:12px; padding:12px 12px;
+    margin:8px 0; background:#fff; cursor:pointer; font:inherit; color:inherit; text-align:left;
+    min-height:52px; transition:border-color .15s, background .15s;
+  }
+  .opt input{position:absolute; opacity:0; pointer-events:none}
+  .letter{
+    flex:0 0 30px; height:30px; border-radius:50%; border:2px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-weight:700; font-size:.9rem; color:var(--muted);
+  }
+  .opt span.txt{padding-top:2px}
+  .opt:has(input:checked){border-color:var(--brand); background:#fbf6f0}
+  .opt:has(input:checked) .letter{background:var(--brand); border-color:var(--brand); color:#fff}
+  .opt:has(input:focus-visible){outline:3px solid #d9b48f; outline-offset:2px}
+
+  /* after submit */
+  .done .opt{cursor:default}
+  .opt.correct{border-color:var(--ok); background:var(--ok-soft)}
+  .opt.correct .letter{background:var(--ok); border-color:var(--ok); color:#fff}
+  .opt.wrong{border-color:var(--bad); background:var(--bad-soft)}
+  .opt.wrong .letter{background:var(--bad); border-color:var(--bad); color:#fff}
+  .done .opt:not(.correct):not(.wrong){opacity:.6}
+
+  .verdict{display:none; margin-top:12px; border-radius:12px; padding:12px 14px; font-size:.95rem}
+  .done .verdict{display:block}
+  .verdict.ok{background:var(--ok-soft); color:#1f5537}
+  .verdict.bad{background:var(--bad-soft); color:#7d241b}
+  .verdict b{display:block; margin-bottom:4px}
+  .verdict .ans{font-weight:600}
+
+  .warn{display:none; background:#fff4d6; color:#7a5a00; border-radius:10px; padding:10px 12px; margin:6px 0 12px; font-size:.95rem}
+  .q.missing{border-color:#e0a800; box-shadow:0 0 0 2px #ffe08a}
+
+  .result{display:none; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px 16px; margin-bottom:16px; text-align:center}
+  .result.show{display:block}
+  .score{font-size:3rem; font-weight:700; color:var(--brand); line-height:1.1}
+  .score small{font-size:1.2rem; color:var(--muted)}
+  .grade{font-weight:600; margin-top:4px}
+  .bar{height:10px; background:var(--line); border-radius:99px; overflow:hidden; margin:14px 0 6px}
+  .bar i{display:block; height:100%; background:var(--brand); width:0; transition:width .6s}
+  .jump{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:12px}
+  .jump a{
+    width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+    text-decoration:none; font-weight:700; color:#fff;
+  }
+  .jump a.ok{background:var(--ok)} .jump a.bad{background:var(--bad)}
+
+  .bottom{
+    position:fixed; left:0; right:0; bottom:0; background:rgba(255,255,255,.96);
+    border-top:1px solid var(--line); padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    backdrop-filter:blur(6px);
+  }
+  .bottom-in{max-width:680px; margin:0 auto; display:flex; align-items:center; gap:12px}
+  .progress{flex:1; font-size:.9rem; color:var(--muted)}
+  .progress b{color:var(--ink)}
+  .btn{
+    border:0; border-radius:12px; padding:12px 20px; font:inherit; font-weight:700; font-size:1rem;
+    background:var(--brand); color:#fff; cursor:pointer; min-height:48px;
+  }
+  .btn.ghost{background:var(--brand-soft); color:var(--brand)}
+  footer{max-width:680px; margin:8px auto 0; padding:0 14px; font-size:.8rem; color:var(--muted)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>แบบทดสอบ: การวิเคราะห์ดิน</h1>
+  <p>ตามแนวทางของกรมพัฒนาที่ดิน</p>
+  <div class="meta">
+    <span class="chip">10 ข้อ</span>
+    <span class="chip">ระดับพื้นฐาน</span>
+    <span class="chip">ปรนัย 4 ตัวเลือก</span>
+  </div>
+</header>
+
+<main id="quiz">
+  <div class="howto">เลือกคำตอบที่ถูกต้องที่สุดเพียงข้อเดียวในแต่ละข้อ เมื่อทำครบแล้วกด <b>ส่งคำตอบ</b> ด้านล่าง ระบบจะแสดงคะแนนพร้อมเฉลยและคำอธิบายรายข้อ</div>
+
+  <section class="result" id="result" aria-live="polite">
+    <div class="score" id="score">0<small>/10</small></div>
+    <div class="grade" id="grade"></div>
+    <div class="bar"><i id="barFill"></i></div>
+    <div style="font-size:.9rem;color:var(--muted)">แตะหมายเลขข้อเพื่อดูเฉลย</div>
+    <div class="jump" id="jump"></div>
+  </section>
+
+  <div class="warn" id="warn"></div>
+  <form id="form" onsubmit="return false"></form>
+</main>
+
+<footer>อ้างอิงเนื้อหาจากเอกสารเผยแพร่ของกรมพัฒนาที่ดิน (สำนักวิทยาศาสตร์เพื่อการพัฒนาที่ดิน) เรื่องการเก็บตัวอย่างดิน ชุดตรวจสอบดินภาคสนาม และการแปลผลวิเคราะห์ดิน ใช้เพื่อการฝึกทบทวนความรู้</footer>
+
+<div class="bottom">
+  <div class="bottom-in">
+    <div class="progress" id="progress">ตอบแล้ว <b>0</b> / 10 ข้อ</div>
+    <button class="btn" id="submitBtn" type="button">ส่งคำตอบ</button>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+  {
+    q: "วัตถุประสงค์หลักของการวิเคราะห์ดินเพื่อการเกษตรคือข้อใด",
+    options: [
+      "เพื่อหาอายุของดินในพื้นที่",
+      "เพื่อประเมินความอุดมสมบูรณ์และธาตุอาหารในดิน ใช้เป็นแนวทางการใส่ปุ๋ยและปรับปรุงดิน",
+      "เพื่อตรวจหาแร่ทองคำและแร่มีค่าในดิน",
+      "เพื่อกำหนดราคาซื้อขายที่ดิน"
+    ],
+    answer: 1,
+    explain: "การวิเคราะห์ดินช่วยให้รู้ระดับธาตุอาหารและสมบัติของดิน จึงใส่ปุ๋ยได้ตรงกับความต้องการของพืช ลดต้นทุนจากการใส่ปุ๋ยเกินจำเป็น และรู้ว่าควรปรับปรุงดินอย่างไร"
+  },
+  {
+    q: "ดินที่ใช้ทำการเกษตรในประเทศไทยส่วนใหญ่มีสภาพเป็นอย่างไร",
+    options: [
+      "เป็นด่างจัด",
+      "เป็นกลางพอดี",
+      "เป็นกรด",
+      "เป็นดินเค็มทั้งหมด"
+    ],
+    answer: 2,
+    explain: "ดินในประเทศไทยส่วนใหญ่เป็นกรด สาเหตุหนึ่งคือการปลูกพืชชนิดเดิมต่อเนื่องและใช้ปุ๋ยเคมีในปริมาณมาก ส่วนดินด่างพบได้ในบางพื้นที่ เช่น ลพบุรีและสระบุรี"
+  },
+  {
+    q: "ค่าความเป็นกรด-ด่าง (pH) ของดินประมาณเท่าใด ที่เหมาะสมต่อการปลูกพืชส่วนใหญ่มากที่สุด",
+    options: [
+      "ประมาณ 3.5",
+      "ประมาณ 4.5",
+      "ประมาณ 6.5",
+      "ประมาณ 9.0"
+    ],
+    answer: 2,
+    explain: "pH ประมาณ 6.5 (ช่วงกรดเล็กน้อยถึงเป็นกลาง) ทำให้ธาตุอาหารส่วนใหญ่ละลายออกมาให้พืชใช้ได้ดี ถ้าดินเป็นกรดจัด (pH ต่ำกว่า 5.5) อาจมีอะลูมินัมและแมงกานีสสูงจนเป็นพิษต่อพืช"
+  },
+  {
+    q: "ชุดตรวจสอบดินภาคสนาม (Test Kit) ของกรมพัฒนาที่ดิน ใช้ตรวจวัดค่าใดเป็นหลัก",
+    options: [
+      "pH, ธาตุอาหารหลัก N-P-K และค่าการนำไฟฟ้า (EC)",
+      "ความชื้นในอากาศและอุณหภูมิ",
+      "ปริมาณโลหะหนักทุกชนิด",
+      "จำนวนจุลินทรีย์และไส้เดือนดิน"
+    ],
+    answer: 0,
+    explain: "Test Kit ภาคสนามของกรมพัฒนาที่ดินครอบคลุมค่า pH, ไนโตรเจน (N) ฟอสฟอรัส (P) โพแทสเซียม (K) และค่า EC ใช้งานง่าย รู้ผลเร็ว แต่ผลที่ได้เป็นค่าโดยประมาณ ถ้าต้องการค่าที่แม่นยำควรส่งตรวจในห้องปฏิบัติการ"
+  },
+  {
+    q: "การเก็บตัวอย่างดินจากแปลงพืชไร่หรือนาข้าว ควรเก็บที่ความลึกประมาณเท่าใด",
+    options: [
+      "เฉพาะผิวดิน 0–1 เซนติเมตร",
+      "0–15 เซนติเมตร (ชั้นไถพรวน)",
+      "50–100 เซนติเมตร",
+      "ลึกกว่า 1 เมตรขึ้นไป"
+    ],
+    answer: 1,
+    explain: "พืชไร่และข้าวมีรากส่วนใหญ่อยู่ในชั้นไถพรวน จึงเก็บที่ความลึกประมาณ 0–15 ซม. ส่วนไม้ผลและไม้ยืนต้นที่รากลึกกว่า มักเก็บเพิ่มในชั้นที่ลึกกว่านี้ (เช่น 15–30 ซม.) บริเวณรอบทรงพุ่ม"
+  },
+  {
+    q: "การสุ่มเก็บตัวอย่างดินในแปลงที่มีสภาพพื้นที่สม่ำเสมอ ควรทำอย่างไร",
+    options: [
+      "เก็บจุดเดียวกลางแปลงก็เพียงพอ",
+      "เก็บเฉพาะจุดที่พืชเจริญเติบโตดีที่สุด",
+      "สุ่มเก็บหลายจุดกระจายทั่วแปลง (ประมาณ 10–20 จุด) แล้วนำมาคลุกเคล้ารวมกันเป็นตัวอย่างเดียว",
+      "เก็บเฉพาะบริเวณขอบแปลงที่เดินเข้าถึงง่าย"
+    ],
+    answer: 2,
+    explain: "ต้องสุ่มหลายจุดกระจายทั่วแปลง (เช่น เดินแบบซิกแซก) แล้วคลุกเคล้าให้เข้ากัน แบ่งมาเป็นตัวอย่างรวม 1 ตัวอย่าง ตัวอย่างจึงจะเป็นตัวแทนของทั้งแปลง ถ้าแปลงมีสภาพต่างกันชัดเจน ให้แยกเก็บเป็นคนละตัวอย่าง"
+  },
+  {
+    q: "ตัวอย่างดินที่เก็บมาแล้วมีความชื้น ควรทำให้แห้งก่อนส่งวิเคราะห์ด้วยวิธีใด",
+    options: [
+      "ตากแดดจัดกลางลานปูนทั้งวัน",
+      "อบในเตาไมโครเวฟ",
+      "ผึ่งลมให้แห้งในที่ร่ม",
+      "คั่วในกระทะให้แห้งเร็ว"
+    ],
+    answer: 2,
+    explain: "ให้เกลี่ยดินบางๆ บนกระดาษหรือถาดสะอาด แล้วผึ่งลมให้แห้งในที่ร่ม การใช้ความร้อนสูงหรือตากแดดจัดอาจทำให้ค่าธาตุอาหารบางตัวเปลี่ยนไป ผลวิเคราะห์จะคลาดเคลื่อน"
+  },
+  {
+    q: "ข้อใด ไม่ควร เก็บเป็นจุดตัวอย่างดิน",
+    options: [
+      "บริเวณกลางแปลงปลูก",
+      "บริเวณที่เคยกองปุ๋ย กองปุ๋ยหมัก จอมปลวก หรือริมถนน",
+      "บริเวณระหว่างแถวปลูก",
+      "บริเวณที่มีลักษณะดินเหมือนพื้นที่ส่วนใหญ่ของแปลง"
+    ],
+    answer: 1,
+    explain: "จุดที่เคยกองปุ๋ย กองวัสดุ เผาเศษพืช จอมปลวก ริมถนน หรือคันนา มีสมบัติต่างจากดินส่วนใหญ่ในแปลง ถ้านำมารวมด้วยจะทำให้ผลวิเคราะห์ไม่เป็นตัวแทนของแปลง"
+  },
+  {
+    q: "ผลวิเคราะห์พบว่าดินเป็นกรด (pH ต่ำกว่า 5.5) วิธีปรับปรุงดินตามคำแนะนำของกรมพัฒนาที่ดินคือข้อใด",
+    options: [
+      "ใส่วัสดุปูน เช่น ปูนโดโลไมต์หรือปูนมาร์ล ในอัตราที่เหมาะสม",
+      "ใส่ปุ๋ยแอมโมเนียมซัลเฟตเพิ่มขึ้น",
+      "ใส่กำมะถันผง",
+      "ราดน้ำส้มสายชูลงในดิน"
+    ],
+    answer: 0,
+    explain: "วัสดุปูน เช่น ปูนโดโลไมต์ ปูนมาร์ล หรือปูนขาว ช่วยลดความเป็นกรดของดิน ปริมาณที่ใช้ขึ้นกับระดับความเป็นกรดและเนื้อดิน (ดินเนื้อละเอียดต้องการปูนมากกว่าดินเนื้อหยาบที่ pH เท่ากัน) ส่วนกำมะถันและปุ๋ยแอมโมเนียมซัลเฟตจะทำให้ดินเป็นกรดมากขึ้น"
+  },
+  {
+    q: "ค่าการนำไฟฟ้า (EC) ของดิน ใช้บอกสมบัติของดินในเรื่องใด",
+    options: [
+      "ความเค็มของดิน",
+      "สีของดิน",
+      "ปริมาณอินทรียวัตถุ",
+      "ความหนาแน่นของดิน"
+    ],
+    answer: 0,
+    explain: "ค่า EC บอกปริมาณเกลือที่ละลายอยู่ในดิน ค่ายิ่งสูงยิ่งเค็ม จึงใช้ตรวจปัญหาดินเค็มที่ส่งผลต่อการเจริญเติบโตของพืช"
+  }
+];
+
+const LETTERS = ["ก","ข","ค","ง"];
+const form = document.getElementById("form");
+const progress = document.getElementById("progress");
+const submitBtn = document.getElementById("submitBtn");
+const warn = document.getElementById("warn");
+let submitted = false;
+
+function render(){
+  form.innerHTML = QUESTIONS.map((item, i) => `
+    <fieldset class="q" id="q${i}" style="margin-inline:0">
+      <legend class="q-no">ข้อ ${i+1}</legend>
+      <h2>${item.q}</h2>
+      ${item.options.map((opt, j) => `
+        <label class="opt" data-q="${i}" data-o="${j}">
+          <input type="radio" name="q${i}" value="${j}">
+          <span class="letter">${LETTERS[j]}</span>
+          <span class="txt">${opt}</span>
+        </label>`).join("")}
+      <div class="verdict" id="v${i}"></div>
+    </fieldset>`).join("");
+}
+
+function answeredCount(){
+  return QUESTIONS.filter((_, i) => form.querySelector(`input[name="q${i}"]:checked`)).length;
+}
+
+function updateProgress(){
+  if (submitted) return;
+  progress.innerHTML = `ตอบแล้ว <b>${answeredCount()}</b> / ${QUESTIONS.length} ข้อ`;
+}
+
+form.addEventListener("change", e => {
+  if (submitted) return;
+  const fs = e.target.closest(".q");
+  if (fs) fs.classList.remove("missing");
+  if (answeredCount() === QUESTIONS.length) warn.style.display = "none";
+  updateProgress();
+});
+
+function grade(){
+  const missing = QUESTIONS.map((_, i) => i).filter(i => !form.querySelector(`input[name="q${i}"]:checked`));
+  if (missing.length){
+    document.querySelectorAll(".q").forEach(el => el.classList.remove("missing"));
+    missing.forEach(i => document.getElementById("q"+i).classList.add("missing"));
+    warn.textContent = `ยังไม่ได้ตอบ ${missing.length} ข้อ (ข้อ ${missing.map(i => i+1).join(", ")}) กรุณาตอบให้ครบก่อนส่ง`;
+    warn.style.display = "block";
+    document.getElementById("q"+missing[0]).scrollIntoView({behavior:"smooth", block:"start"});
+    return;
+  }
+
+  submitted = true;
+  warn.style.display = "none";
+  document.getElementById("quiz").classList.add("done");
+  let score = 0;
+  const jump = document.getElementById("jump");
+  jump.innerHTML = "";
+
+  QUESTIONS.forEach((item, i) => {
+    const chosen = Number(form.querySelector(`input[name="q${i}"]:checked`).value);
+    const ok = chosen === item.answer;
+    if (ok) score++;
+    form.querySelectorAll(`input[name="q${i}"]`).forEach(inp => inp.disabled = true);
+    form.querySelectorAll(`.opt[data-q="${i}"]`).forEach(lab => {
+      const o = Number(lab.dataset.o);
+      if (o === item.answer) lab.classList.add("correct");
+      else if (o === chosen) lab.classList.add("wrong");
+    });
+    const v = document.getElementById("v"+i);
+    v.className = "verdict " + (ok ? "ok" : "bad");
+    v.innerHTML = `<b>${ok ? "✓ ถูกต้อง" : "✗ ยังไม่ถูก"}</b>
+      <div class="ans">เฉลย: ${LETTERS[item.answer]}. ${item.options[item.answer]}</div>
+      <div>${item.explain}</div>`;
+    const a = document.createElement("a");
+    a.href = "#q"+i; a.textContent = i+1; a.className = ok ? "ok" : "bad";
+    jump.appendChild(a);
+  });
+
+  const total = QUESTIONS.length;
+  document.getElementById("score").innerHTML = `${score}<small>/${total}</small>`;
+  const pct = score/total*100;
+  document.getElementById("grade").textContent =
+    pct >= 90 ? "ยอดเยี่ยม! เข้าใจหลักการวิเคราะห์ดินเป็นอย่างดี" :
+    pct >= 70 ? "ดีมาก ทบทวนข้อที่ผิดอีกเล็กน้อย" :
+    pct >= 50 ? "ผ่าน ควรอ่านเฉลยและทบทวนเพิ่มเติม" :
+                "ลองอ่านคำอธิบายรายข้อแล้วทำใหม่อีกครั้ง";
+  const result = document.getElementById("result");
+  result.classList.add("show");
+  requestAnimationFrame(() => document.getElementById("barFill").style.width = pct + "%");
+
+  progress.innerHTML = `ได้ <b>${score}</b> / ${total} คะแนน`;
+  submitBtn.textContent = "ทำใหม่";
+  submitBtn.classList.add("ghost");
+  window.scrollTo({top: result.offsetTop - 12, behavior:"smooth"});
+}
+
+function reset(){
+  submitted = false;
+  document.getElementById("quiz").classList.remove("done");
+  document.getElementById("result").classList.remove("show");
+  document.getElementById("barFill").style.width = "0";
+  submitBtn.textContent = "ส่งคำตอบ";
+  submitBtn.classList.remove("ghost");
+  render();
+  updateProgress();
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+submitBtn.addEventListener("click", () => submitted ? reset() : grade());
+render();
+</script>
+</body>
+</html>
